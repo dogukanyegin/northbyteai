@@ -224,7 +224,12 @@ function exportJson() {
   if (!audits.length) {toast(t('exportEmpty'));return;}
   download('northbyte-ai-audits.json',JSON.stringify({schema:'northbyte-audit-v1',exportedAt:new Date().toISOString(),methodology:'Manual human ratings 0–5; equal weight over rated criteria; exploratory, not a scientific benchmark.',audits},null,2),'application/json;charset=utf-8');
 }
-function csvCell(v) { const s = String(v ?? ''); return `"${s.replace(/"/g,'""')}"`; }
+// Spreadsheet formula injection: preserve text by neutralising executable cell prefixes.
+function csvCell(v) {
+  const s = String(v ?? '');
+  const safe = /^[\s\u0000-\u001f\u007f]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/u.test(s) || /^[\t\r\n]/.test(s) ? "'" + s : s;
+  return `"${safe.replace(/"/g,'""')}"`;
+}
 function exportCsv() {
   if (!audits.length) {toast(t('exportEmpty'));return;}
   const cols=['id','timestamp','provider','model','scenario','category','score','prompt','response','notes','evidence', ...CATEGORIES.map(c=>c.id)];
